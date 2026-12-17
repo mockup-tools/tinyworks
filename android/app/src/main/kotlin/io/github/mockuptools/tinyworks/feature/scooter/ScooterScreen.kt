@@ -61,6 +61,7 @@ fun ScooterScreen(modifier: Modifier = Modifier, onNavigateHome: () -> Unit) {
     LaunchedEffect(Unit) { load() }
     fun open(type: ScooterEditor, id: Long = 0) { editId = id; editor = type; showActions = false }
     val vehicle = data.vehicles.find { it.id == selectedId }
+    var lastUpdatedAt by rememberSaveable { mutableStateOf(0L) }
     BackHandler {
         when {
             editor != null -> editor = null
@@ -139,7 +140,7 @@ fun ScooterScreen(modifier: Modifier = Modifier, onNavigateHome: () -> Unit) {
                         }
                         when (page) {
                             0 -> {
-                                item { ScooterDashboard(year, reading, rides, expenses, onEditAnnual = { open(ScooterEditor.ANNUAL) }) }
+                                item { ScooterDashboard(year, reading, rides, expenses, lastUpdatedAt, onEditAnnual = { open(ScooterEditor.ANNUAL) }) }
                                 val ongoing = rides.find { it.end == null }
                                 if (ongoing != null) item {
                                     InfoCard {
@@ -252,6 +253,7 @@ fun ScooterScreen(modifier: Modifier = Modifier, onNavigateHome: () -> Unit) {
             onSaved = { createdId ->
                 editor = null
                 if (createdId != null) selectedId = createdId
+                lastUpdatedAt = System.currentTimeMillis()
                 scope.launch { load(); snackbar.showSnackbar("保存しました") }
             },
         )
@@ -278,13 +280,14 @@ internal fun yen(value: Long): String = "¥${number(value)}"
 internal fun dateTime(value: String): String = value.replace('T', ' ')
 
 @Composable
-private fun ScooterDashboard(year: Int, reading: ScooterAnnualReading?, rides: List<ScooterRide>, expenses: List<ScooterExpense>, onEditAnnual: () -> Unit) {
+private fun ScooterDashboard(year: Int, reading: ScooterAnnualReading?, rides: List<ScooterRide>, expenses: List<ScooterExpense>, lastUpdatedAt: Long, onEditAnnual: () -> Unit) {
     val summary = ScooterCalculator.summarize(year, reading, rides)
     val purple = MaterialTheme.colorScheme.primary
     val gray = MaterialTheme.colorScheme.surfaceVariant
+    val updatedIndicator = if (lastUpdatedAt > 0) " ✓" else ""
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         InfoCard {
-            Text("業務利用割合", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text("業務利用割合$updatedIndicator", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             if (summary.issue != null) {
                 Text(summary.issue, color = MaterialTheme.colorScheme.error)
                 OutlinedButton(onClick = onEditAnnual) { Text("基準ODOを確認") }

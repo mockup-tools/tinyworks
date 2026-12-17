@@ -59,6 +59,7 @@ data class ScooterSummary(
     val businessKm: Long = 0,
     val businessPercent: Double? = null,
     val issue: String? = null,
+    val isUpdated: Boolean = false,
 ) {
     val privateKm: Long? get() = totalKm?.minus(businessKm)
 }

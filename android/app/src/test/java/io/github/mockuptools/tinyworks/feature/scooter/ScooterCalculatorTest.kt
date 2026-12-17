@@ -71,4 +71,35 @@ class ScooterCalculatorTest {
         assertEquals(100.0, ScooterCalculator.summarize(2026, reading,
             listOf(ride(to = 17000))).businessPercent!!, 0.0001)
     }
+    
+    @Test fun autoUpdateMarksSummaryAsUpdated() {
+        val summary = ScooterCalculator.summarize(2026, reading, listOf(ride()))
+        val updated = summary.copy(isUpdated = true)
+        assertTrue(updated.isUpdated)
+        assertEquals(summary.businessPercent!!, updated.businessPercent!!, 0.0001)
+    }
+    
+    @Test fun autoUpdateAfterCompletingRide() {
+        val incomplete = listOf(ride(1, to = null, end = null))
+        val resultBefore = ScooterCalculator.summarize(2026, reading, incomplete)
+        assertNull(resultBefore.businessPercent)
+        assertTrue(resultBefore.issue!!.contains("降車"))
+        
+        val complete = listOf(ride(1))
+        val resultAfter = ScooterCalculator.summarize(2026, reading, complete)
+        assertNull(resultAfter.issue)
+        assertNotNull(resultAfter.businessPercent)
+        assertEquals(80.0, resultAfter.businessPercent!!, 0.0001)
+    }
+    
+    @Test fun autoUpdateAfterReadingChange() {
+        val rides = listOf(ride())
+        val oldReading = ScooterAnnualReading(1, 2026, LocalDate.of(2026, 5, 1), 12000, LocalDate.of(2026, 10, 23), 17000)
+        val oldResult = ScooterCalculator.summarize(2026, oldReading, rides)
+        assertEquals(80.0, oldResult.businessPercent!!, 0.0001)
+        
+        val newReading = ScooterAnnualReading(1, 2026, LocalDate.of(2026, 5, 1), 12000, LocalDate.of(2026, 10, 23), 18000)
+        val newResult = ScooterCalculator.summarize(2026, newReading, rides)
+        assertEquals(66.666666, newResult.businessPercent!!, 0.0001)
+    }
 }

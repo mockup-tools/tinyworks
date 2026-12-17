@@ -74,7 +74,7 @@ class ScooterRepository(context: Context) {
             "startOdo" to r.startOdo, "end" to r.end, "endOdo" to r.endOdo, "note" to r.note))
     }
 
-    fun saveReading(r: ScooterAnnualReading) {
+    fun saveReading(r: ScooterAnnualReading) = transaction {
         requireVehicle(r.vehicleId)
         require(r.year in 1900..LocalDate.now().year && r.startDate.year == r.year && r.endDate.year == r.year &&
             r.startDate <= r.endDate && r.endDate <= LocalDate.now() && r.startOdo >= 0 && r.endOdo >= r.startOdo
@@ -86,6 +86,13 @@ class ScooterRepository(context: Context) {
         }
         helper.writableDatabase.insertWithOnConflict("scooter_annual", null, values, SQLiteDatabase.CONFLICT_REPLACE)
             .also { check(it != -1L) { "保存できませんでした" } }
+    }
+
+    fun calculateSummary(year: Int, vehicleId: Long): ScooterSummary {
+        val data = load()
+        val reading = data.readings.find { it.vehicleId == vehicleId && it.year == year }
+        val rides = data.rides.filter { it.vehicleId == vehicleId }
+        return ScooterCalculator.summarize(year, reading, rides).copy(isUpdated = true)
     }
 
     fun saveExpense(e: ScooterExpense): Long {
