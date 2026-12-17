@@ -103,6 +103,7 @@ private fun PoyDayCalendarTab(
     modifier: Modifier = Modifier,
 ) {
     val currentMonth = remember { YearMonth.now() }
+    val today = remember { LocalDate.now() }
     val schedule = remember(currentMonth, rules) {
         PoyDayScheduleCalculator.occurrencesForMonths(
             firstMonth = currentMonth,
@@ -126,10 +127,12 @@ private fun PoyDayCalendarTab(
         MonthCalendar(
             month = currentMonth,
             schedule = schedule,
+            today = today,
         )
         MonthCalendar(
             month = currentMonth.plusMonths(1),
             schedule = schedule,
+            today = today,
         )
 
         PoyDayLegend()
@@ -140,6 +143,7 @@ private fun PoyDayCalendarTab(
 private fun MonthCalendar(
     month: YearMonth,
     schedule: Map<LocalDate, Set<PoyDayCategory>>,
+    today: LocalDate,
 ) {
     val firstDate = month.atDay(1)
     val gridStart = firstDate.minusDays((firstDate.dayOfWeek.value % 7).toLong())
@@ -177,6 +181,7 @@ private fun MonthCalendar(
                     CalendarDayCell(
                         date = date,
                         isInMonth = date.month == month.month && date.year == month.year,
+                        isToday = date == today,
                         categories = schedule[date].orEmpty(),
                         modifier = Modifier.weight(1f),
                     )
@@ -190,25 +195,39 @@ private fun MonthCalendar(
 private fun CalendarDayCell(
     date: LocalDate,
     isInMonth: Boolean,
+    isToday: Boolean,
     categories: Set<PoyDayCategory>,
     modifier: Modifier = Modifier,
 ) {
+    val shape = RoundedCornerShape(4.dp)
+    val backgroundColor = when {
+        !isInMonth -> Color.Transparent
+        isToday -> MaterialTheme.colorScheme.primaryContainer
+        else -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
+    }
+    val borderColor = when {
+        isToday -> MaterialTheme.colorScheme.primary
+        else -> MaterialTheme.colorScheme.outlineVariant
+    }
+
     Column(
         modifier = modifier
             .height(64.dp)
-            .clip(RoundedCornerShape(4.dp))
-            .background(
-                if (isInMonth) MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
-                else Color.Transparent,
-            )
-            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(4.dp))
+            .clip(shape)
+            .background(backgroundColor)
+            .border(if (isToday) 2.dp else 1.dp, borderColor, shape)
             .padding(4.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Text(
             text = if (isInMonth) date.dayOfMonth.toString() else "",
-            color = if (isInMonth) MaterialTheme.colorScheme.onSurface else Color.Transparent,
+            color = when {
+                !isInMonth -> Color.Transparent
+                isToday -> MaterialTheme.colorScheme.onPrimaryContainer
+                else -> MaterialTheme.colorScheme.onSurface
+            },
             fontSize = 12.sp,
+            fontWeight = if (isToday) FontWeight.Bold else FontWeight.Normal,
         )
         Row(
             horizontalArrangement = Arrangement.spacedBy(2.dp),

@@ -66,8 +66,8 @@ class PoyDayWidgetProvider : AppWidgetProvider() {
                 R.id.poyday_widget_next_sat,
             )
 
-            setWeekText(views, thisWeekIds, thisSunday, schedule)
-            setWeekText(views, nextWeekIds, nextSunday, schedule)
+            setWeekText(views, thisWeekIds, thisSunday, schedule, today)
+            setWeekText(views, nextWeekIds, nextSunday, schedule, today)
 
             val intent = Intent(context, MainActivity::class.java).apply {
                 flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
@@ -89,6 +89,7 @@ class PoyDayWidgetProvider : AppWidgetProvider() {
             viewIds: IntArray,
             startDate: LocalDate,
             schedule: Map<LocalDate, Set<PoyDayCategory>>,
+            today: LocalDate,
         ) {
             viewIds.forEachIndexed { index, viewId ->
                 val date = startDate.plusDays(index.toLong())
@@ -102,6 +103,12 @@ class PoyDayWidgetProvider : AppWidgetProvider() {
                     "${date.dayOfMonth}日\n$icons"
                 }
                 views.setTextViewText(viewId, text)
+                views.setInt(
+                    viewId,
+                    "setBackgroundResource",
+                    if (date == today) R.drawable.poyday_widget_cell_today_bg
+                    else R.drawable.poyday_widget_cell_bg,
+                )
             }
         }
     }
